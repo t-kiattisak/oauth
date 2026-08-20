@@ -1,0 +1,77 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: goauth-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: goauth_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./migrations/000001_init_schema.up.sql:/docker-entrypoint-initdb.d/1_schema.sql
+      - ./migrations/000002_seed_data.sql:/docker-entrypoint-initdb.d/2_seed.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 5
+
+  provider:
+    build:
+      context: .
+      dockerfile: apps/provider/Dockerfile
+    container_name: goauth-provider
+    environment:
+      PORT: "8080"
+      ISSUER_URL: "http://localhost:8080"
+      DATABASE_URL: "postgres://postgres:postgrespassword@postgres:5432/goauth_db?sslmode=disable"
+      RSA_PRIVATE_KEY_PATH: "/certs/private.pem"
+      KEY_ID: "goauth-rsa-key-2026"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./certs:/certs:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  resource-server:
+    build:
+      context: .
+      dockerfile: apps/resource-server/Dockerfile
+    container_name: goauth-resource-server
+    environment:
+      PORT: "8081"
+      JWKS_URL: "http://provider:8080/.well-known/jwks.json"
+      ISSUER_URL: "http://localhost:8080"
+      DATABASE_URL: "postgres://postgres:postgrespassword@postgres:5432/goauth_db?sslmode=disable"
+    ports:
+      - "8081:8081"
+    depends_on:
+      - provider
+      postgres:
+        condition: service_healthy
+
+  web-client:
+    build:
+      context: ./apps/web-client
+      dockerfile: Dockerfile
+    container_name: goauth-web-client
+    environment:
+      NEXTAUTH_URL: "http://localhost:3000"
+      NEXTAUTH_SECRET: "development-secret-32-chars-long!!"
+      OAUTH_CLIENT_ID: "nextjs-client"
+      OAUTH_CLIENT_SECRET: "super-secret-client-key"
+      NEXT_PUBLIC_RESOURCE_SERVER_URL: "http://localhost:8081"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - provider
+      - resource-server
+
+volumes:
+  pgdata:
