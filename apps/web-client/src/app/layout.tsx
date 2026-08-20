@@ -2,8 +2,8 @@ import "./globals.css";
 import Providers from "../components/Providers";
 
 export const metadata = {
-  title: "OAuth 2.0 / OIDC Client - Next.js",
-  description: "Next.js OpenID Connect & PKCE Client Application",
+  title: "GoAuth Client | Next.js & Chakra UI",
+  description: "Production-grade OAuth 2.0 & OIDC Web Client with PKCE",
 };
 
 export default function RootLayout({
@@ -12,7 +12,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body>
         <Providers>{children}</Providers>
       </body>

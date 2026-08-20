@@ -2,11 +2,50 @@
 
 import { useSession, signIn, signOut } from "next-auth/react";
 import { useState } from "react";
+import {
+  Box,
+  Button,
+  Card,
+  Container,
+  Flex,
+  Heading,
+  HStack,
+  Image,
+  Spinner,
+  Stack,
+  Text,
+  VStack,
+  Badge,
+} from "@chakra-ui/react";
+import {
+  LuShieldCheck,
+  LuLogIn,
+  LuLogOut,
+  LuKey,
+  LuZap,
+  LuCheck,
+  LuCopy,
+  LuUser,
+  LuFingerprint,
+} from "react-icons/lu";
 
 export default function Dashboard() {
   const { data: session, status } = useSession();
   const [resourceResponse, setResourceResponse] = useState<string | null>(null);
   const [loadingResource, setLoadingResource] = useState(false);
+  const [copiedAccess, setCopiedAccess] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
+
+  const copyToClipboard = (text: string, type: "access" | "id") => {
+    navigator.clipboard.writeText(text);
+    if (type === "access") {
+      setCopiedAccess(true);
+      setTimeout(() => setCopiedAccess(false), 2000);
+    } else {
+      setCopiedId(true);
+      setTimeout(() => setCopiedId(false), 2000);
+    }
+  };
 
   const fetchProtectedData = async () => {
     if (!session?.accessToken) return;
@@ -23,7 +62,7 @@ export default function Dashboard() {
       const data = await res.json();
       setResourceResponse(JSON.stringify(data, null, 2));
     } catch (err: any) {
-      setResourceResponse(`Error fetching resource: ${err.message}`);
+      setResourceResponse(`Error connecting to Resource Server: ${err.message}`);
     } finally {
       setLoadingResource(false);
     }
@@ -31,230 +70,330 @@ export default function Dashboard() {
 
   if (status === "loading") {
     return (
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "100vh" }}>
-        <p style={{ color: "#94a3b8" }}>Loading authentication status...</p>
-      </div>
+      <Flex minH="100vh" align="center" justify="center" bg="gray.950">
+        <VStack gap={4}>
+          <Spinner size="xl" color="cyan.400" />
+          <Text color="gray.400" fontSize="sm">
+            Initializing Authentication Session...
+          </Text>
+        </VStack>
+      </Flex>
     );
   }
 
   return (
-    <div style={{ maxWidth: 880, margin: "0 auto", padding: "40px 20px" }}>
-      <header style={{ marginBottom: 32, textAlign: "center" }}>
-        <h1 style={{ fontSize: 28, fontWeight: 700, color: "#38bdf8", marginBottom: 8 }}>
-          🛡️ OAuth 2.0 & OIDC Web Client
-        </h1>
-        <p style={{ color: "#94a3b8", fontSize: 15 }}>
-          Next.js App Router with PKCE (RFC 7636) & Authorization Code Flow
-        </p>
-      </header>
+    <Flex
+      minH="100vh"
+      w="100%"
+      bg="gray.950"
+      color="gray.100"
+      align="center"
+      justify="center"
+      py={{ base: 8, md: 16 }}
+      px={4}
+    >
+      <Container maxW={session ? "4xl" : "lg"} mx="auto" px={0}>
+        {/* Header */}
+        <VStack gap={3} textAlign="center" mb={session ? 8 : 8} align="center">
+          <HStack gap={3} justify="center" align="center">
+            <Box p={2.5} bg="cyan.950" borderRadius="xl" border="1px solid" borderColor="cyan.800">
+              <LuShieldCheck size={32} color="#38bdf8" />
+            </Box>
+            <Heading size="2xl" fontWeight="extrabold" letterSpacing="tight" color="cyan.400">
+              GoAuth Client
+            </Heading>
+          </HStack>
+          <Text color="gray.400" fontSize="sm" maxW="md" textAlign="center">
+            Next.js App Router + Chakra UI v3 demonstrating OAuth 2.0 Authorization Code Flow with PKCE (RFC 7636).
+          </Text>
+        </VStack>
 
-      {!session ? (
-        <div
-          style={{
-            background: "#1e293b",
-            border: "1px solid #334155",
-            borderRadius: 12,
-            padding: 40,
-            textAlign: "center",
-            boxShadow: "0 10px 25px rgba(0,0,0,0.3)",
-          }}
-        >
-          <h2 style={{ fontSize: 20, marginBottom: 12 }}>You are currently signed out</h2>
-          <p style={{ color: "#94a3b8", marginBottom: 24, fontSize: 14 }}>
-            Click below to initiate the OAuth 2.0 Authorization Code Flow with PKCE against the Go Provider.
-          </p>
-          <button
-            onClick={() => signIn("custom-oidc")}
-            style={{
-              background: "#0284c7",
-              color: "#fff",
-              border: "none",
-              padding: "14px 28px",
-              borderRadius: 8,
-              fontSize: 16,
-              fontWeight: 600,
-              cursor: "pointer",
-              transition: "background 0.2s",
-            }}
-          >
-            🔑 Sign in with Go Identity Provider
-          </button>
-        </div>
-      ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          {/* User Profile Card */}
-          <div
-            style={{
-              background: "#1e293b",
-              border: "1px solid #334155",
-              borderRadius: 12,
-              padding: 24,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              {session.user?.image ? (
-                <img
-                  src={session.user.image}
-                  alt={session.user.name || "Avatar"}
-                  style={{ width: 56, height: 56, borderRadius: "50%", border: "2px solid #38bdf8" }}
-                />
-              ) : (
-                <div
-                  style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: "50%",
-                    background: "#0284c7",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    fontSize: 24,
-                  }}
-                >
-                  👤
-                </div>
-              )}
-              <div>
-                <h3 style={{ fontSize: 18, fontWeight: 600 }}>{session.user?.name}</h3>
-                <p style={{ color: "#94a3b8", fontSize: 14 }}>{session.user?.email}</p>
-                <span
-                  style={{
-                    display: "inline-block",
-                    marginTop: 4,
-                    padding: "2px 8px",
-                    background: "rgba(34, 197, 94, 0.2)",
-                    color: "#4ade80",
-                    borderRadius: 4,
-                    fontSize: 12,
-                    fontWeight: 500,
-                  }}
-                >
-                  ✓ Authenticated via OIDC
-                </span>
-              </div>
-            </div>
-
-            <button
-              onClick={() => signOut()}
-              style={{
-                background: "#ef4444",
-                color: "#fff",
-                border: "none",
-                padding: "8px 16px",
-                borderRadius: 6,
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
+        {!session ? (
+          /* Sign In Card - Centered with fixed max width */
+          <Box maxW="md" mx="auto" w="100%">
+            <Card.Root
+              bg="gray.900"
+              border="1px solid"
+              borderColor="gray.800"
+              borderRadius="2xl"
+              p={{ base: 6, md: 8 }}
+              textAlign="center"
+              boxShadow="0 25px 50px -12px rgba(0, 0, 0, 0.7)"
             >
-              Sign Out
-            </button>
-          </div>
+              <Card.Body>
+                <VStack gap={6} py={2} align="center">
+                  <Box
+                    p={4}
+                    borderRadius="full"
+                    bg="cyan.950"
+                    border="1px solid"
+                    borderColor="cyan.800"
+                  >
+                    <LuFingerprint size={42} color="#38bdf8" />
+                  </Box>
 
-          {/* Tokens Section */}
-          <div style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 12, padding: 24 }}>
-            <h3 style={{ fontSize: 16, marginBottom: 12, color: "#38bdf8" }}>🎟️ Issued Tokens</h3>
+                  <VStack gap={1} textAlign="center" align="center">
+                    <Heading size="lg" fontWeight="bold">
+                      No Active Session
+                    </Heading>
+                    <Text color="gray.400" fontSize="sm" maxW="xs">
+                      Authenticate against the Go OpenID Connect provider using PKCE challenge verification.
+                    </Text>
+                  </VStack>
 
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>
-                Access Token (Bearer JWT):
-              </label>
-              <textarea
-                readOnly
-                value={session.accessToken || ""}
-                style={{
-                  width: "100%",
-                  height: 90,
-                  background: "#0f172a",
-                  border: "1px solid #334155",
-                  borderRadius: 6,
-                  color: "#cbd5e1",
-                  padding: 10,
-                  fontSize: 12,
-                  fontFamily: "monospace",
-                  resize: "vertical",
-                }}
-              />
-            </div>
-
-            {session.idToken && (
-              <div>
-                <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>
-                  ID Token (OpenID Connect Claims):
-                </label>
-                <textarea
-                  readOnly
-                  value={session.idToken}
-                  style={{
-                    width: "100%",
-                    height: 90,
-                    background: "#0f172a",
-                    border: "1px solid #334155",
-                    borderRadius: 6,
-                    color: "#cbd5e1",
-                    padding: 10,
-                    fontSize: 12,
-                    fontFamily: "monospace",
-                    resize: "vertical",
-                  }}
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Test Protected Resource Server */}
-          <div style={{ background: "#1e293b", border: "1px solid #334155", borderRadius: 12, padding: 24 }}>
-            <h3 style={{ fontSize: 16, marginBottom: 8, color: "#38bdf8" }}>
-              🔒 Protected Resource Server API Test
-            </h3>
-            <p style={{ color: "#94a3b8", fontSize: 13, marginBottom: 16 }}>
-              Send a <code>GET http://localhost:8081/api/v1/userinfo</code> request with the Bearer Access Token.
-            </p>
-
-            <button
-              onClick={fetchProtectedData}
-              disabled={loadingResource}
-              style={{
-                background: "#059669",
-                color: "#fff",
-                border: "none",
-                padding: "10px 20px",
-                borderRadius: 6,
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: loadingResource ? "not-allowed" : "pointer",
-                marginBottom: 16,
-              }}
+                  <Button
+                    size="lg"
+                    w="100%"
+                    bg="cyan.600"
+                    color="white"
+                    _hover={{ bg: "cyan.500" }}
+                    py={6}
+                    fontWeight="semibold"
+                    borderRadius="xl"
+                    onClick={() => signIn("custom-oidc")}
+                  >
+                    <HStack gap={2}>
+                      <LuLogIn size={20} />
+                      <Text>Sign in with Go Provider (PKCE)</Text>
+                    </HStack>
+                  </Button>
+                </VStack>
+              </Card.Body>
+            </Card.Root>
+          </Box>
+        ) : (
+          /* Authenticated Dashboard */
+          <Stack gap={6}>
+            {/* User Profile Card */}
+            <Card.Root
+              bg="gray.900"
+              border="1px solid"
+              borderColor="gray.800"
+              borderRadius="2xl"
+              p={6}
+              boxShadow="0 10px 30px -10px rgba(0, 0, 0, 0.5)"
             >
-              {loadingResource ? "Querying..." : "⚡ Call Protected Resource API"}
-            </button>
-
-            {resourceResponse && (
-              <div>
-                <label style={{ display: "block", fontSize: 13, color: "#94a3b8", marginBottom: 6 }}>
-                  Resource Server Response:
-                </label>
-                <pre
-                  style={{
-                    background: "#0f172a",
-                    border: "1px solid #334155",
-                    borderRadius: 6,
-                    padding: 12,
-                    color: "#4ade80",
-                    fontSize: 13,
-                    overflowX: "auto",
-                  }}
+              <Card.Body>
+                <Flex
+                  direction={{ base: "column", sm: "row" }}
+                  align={{ base: "flex-start", sm: "center" }}
+                  justify="space-between"
+                  gap={4}
                 >
-                  {resourceResponse}
-                </pre>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
+                  <HStack gap={4}>
+                    {session.user?.image ? (
+                      <Image
+                        src={session.user.image}
+                        alt={session.user.name || "User Avatar"}
+                        boxSize="60px"
+                        borderRadius="full"
+                        border="2px solid"
+                        borderColor="cyan.400"
+                      />
+                    ) : (
+                      <Box
+                        boxSize="60px"
+                        borderRadius="full"
+                        bg="cyan.900"
+                        display="flex"
+                        alignItems="center"
+                        justifyContent="center"
+                        border="2px solid"
+                        borderColor="cyan.500"
+                      >
+                        <LuUser size={28} color="#38bdf8" />
+                      </Box>
+                    )}
+
+                    <VStack align="flex-start" gap={1}>
+                      <HStack gap={2}>
+                        <Heading size="md" fontWeight="bold">
+                          {session.user?.name || "Authenticated User"}
+                        </Heading>
+                        <Badge colorPalette="green" size="sm" variant="subtle">
+                          ✓ Verified OIDC
+                        </Badge>
+                      </HStack>
+                      <Text color="gray.400" fontSize="sm">
+                        {session.user?.email}
+                      </Text>
+                    </VStack>
+                  </HStack>
+
+                  <Button
+                    variant="outline"
+                    colorPalette="red"
+                    size="sm"
+                    borderRadius="lg"
+                    onClick={() => signOut()}
+                  >
+                    <HStack gap={2}>
+                      <LuLogOut size={16} />
+                      <Text>Sign Out</Text>
+                    </HStack>
+                  </Button>
+                </Flex>
+              </Card.Body>
+            </Card.Root>
+
+            {/* Tokens Section */}
+            <Card.Root
+              bg="gray.900"
+              border="1px solid"
+              borderColor="gray.800"
+              borderRadius="2xl"
+              p={6}
+            >
+              <Card.Header pb={4}>
+                <HStack gap={2}>
+                  <LuKey size={20} color="#38bdf8" />
+                  <Heading size="md">OIDC & OAuth 2.0 Tokens</Heading>
+                </HStack>
+              </Card.Header>
+
+              <Card.Body>
+                <Stack gap={5}>
+                  {/* Access Token */}
+                  <Box>
+                    <Flex justify="space-between" align="center" mb={2}>
+                      <Text fontSize="xs" fontWeight="semibold" textTransform="uppercase" color="gray.400">
+                        Access Token (RS256 JWT)
+                      </Text>
+                      <Button
+                        size="xs"
+                        variant="ghost"
+                        colorPalette="cyan"
+                        onClick={() => copyToClipboard(session.accessToken || "", "access")}
+                      >
+                        <HStack gap={1}>
+                          {copiedAccess ? <LuCheck size={14} /> : <LuCopy size={14} />}
+                          <Text>{copiedAccess ? "Copied!" : "Copy"}</Text>
+                        </HStack>
+                      </Button>
+                    </Flex>
+                    <Box
+                      p={3}
+                      bg="gray.950"
+                      border="1px solid"
+                      borderColor="gray.800"
+                      borderRadius="lg"
+                      fontFamily="mono"
+                      fontSize="xs"
+                      color="cyan.300"
+                      overflowX="auto"
+                      whiteSpace="pre-wrap"
+                      wordBreak="break-all"
+                      maxH="100px"
+                      overflowY="auto"
+                    >
+                      {session.accessToken || "No access token found"}
+                    </Box>
+                  </Box>
+
+                  {/* ID Token */}
+                  {session.idToken && (
+                    <Box>
+                      <Flex justify="space-between" align="center" mb={2}>
+                        <Text fontSize="xs" fontWeight="semibold" textTransform="uppercase" color="gray.400">
+                          ID Token (OpenID Claims)
+                        </Text>
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          colorPalette="cyan"
+                          onClick={() => copyToClipboard(session.idToken || "", "id")}
+                        >
+                          <HStack gap={1}>
+                            {copiedId ? <LuCheck size={14} /> : <LuCopy size={14} />}
+                            <Text>{copiedId ? "Copied!" : "Copy"}</Text>
+                          </HStack>
+                        </Button>
+                      </Flex>
+                      <Box
+                        p={3}
+                        bg="gray.950"
+                        border="1px solid"
+                        borderColor="gray.800"
+                        borderRadius="lg"
+                        fontFamily="mono"
+                        fontSize="xs"
+                        color="purple.300"
+                        overflowX="auto"
+                        whiteSpace="pre-wrap"
+                        wordBreak="break-all"
+                        maxH="100px"
+                        overflowY="auto"
+                      >
+                        {session.idToken}
+                      </Box>
+                    </Box>
+                  )}
+                </Stack>
+              </Card.Body>
+            </Card.Root>
+
+            {/* Resource Server API Test */}
+            <Card.Root
+              bg="gray.900"
+              border="1px solid"
+              borderColor="gray.800"
+              borderRadius="2xl"
+              p={6}
+            >
+              <Card.Header pb={2}>
+                <HStack gap={2}>
+                  <LuZap size={20} color="#fbbf24" />
+                  <Heading size="md">Test Protected Resource Server</Heading>
+                </HStack>
+              </Card.Header>
+
+              <Card.Body>
+                <Stack gap={4}>
+                  <Text color="gray.400" fontSize="sm">
+                    Makes an authenticated <code>GET /api/v1/userinfo</code> request to the Go Resource Server at <code>http://localhost:8081</code> with the Bearer Access Token.
+                  </Text>
+
+                  <Button
+                    colorPalette="teal"
+                    size="md"
+                    borderRadius="lg"
+                    fontWeight="semibold"
+                    onClick={fetchProtectedData}
+                    disabled={loadingResource}
+                  >
+                    <HStack gap={2}>
+                      <LuZap size={16} />
+                      <Text>{loadingResource ? "Validating Bearer Token..." : "⚡ Call Protected Resource API"}</Text>
+                    </HStack>
+                  </Button>
+
+                  {resourceResponse && (
+                    <Box mt={2}>
+                      <Text fontSize="xs" fontWeight="semibold" textTransform="uppercase" color="gray.400" mb={2}>
+                        Resource Server Response (Status 200 OK):
+                      </Text>
+                      <Box
+                        p={4}
+                        bg="gray.950"
+                        border="1px solid"
+                        borderColor="teal.800"
+                        borderRadius="lg"
+                        fontFamily="mono"
+                        fontSize="xs"
+                        color="teal.300"
+                        whiteSpace="pre"
+                        overflowX="auto"
+                      >
+                        {resourceResponse}
+                      </Box>
+                    </Box>
+                  )}
+                </Stack>
+              </Card.Body>
+            </Card.Root>
+          </Stack>
+        )}
+      </Container>
+    </Flex>
   );
 }
