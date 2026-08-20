@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authorize Application - GoAuth</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #0f172a;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 440px;
+            padding: 32px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        .logo {
+            font-size: 28px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 8px;
+            color: #38bdf8;
+        }
+        .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 14px;
+            margin-bottom: 24px;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #0f172a;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: #334155;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            overflow: hidden;
+        }
+        .scopes {
+            background: #0f172a;
+            border-radius: 8px;
+            padding: 14px;
+            margin-bottom: 24px;
+        }
+        .scope-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+        .scope-item:last-child {
+            margin-bottom: 0;
+        }
+        .actions {
+            display: flex;
+            gap: 12px;
+        }
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            text-align: center;
+            text-decoration: none;
+        }
+        .btn-allow {
+            background: #0284c7;
+            color: #fff;
+        }
+        .btn-allow:hover {
+            background: #0369a1;
+        }
+        .btn-deny {
+            background: #334155;
+            color: #cbd5e1;
+        }
+        .btn-deny:hover {
+            background: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="logo">🛡️ GoAuth</div>
+        <div class="subtitle"><strong>{{.ClientName}}</strong> is requesting access to your account.</div>
+
+        <div class="user-info">
+            <div class="avatar">
+                {{if .UserPicture}}
+                    <img src="{{.UserPicture}}" alt="{{.UserName}}" width="40" height="40" style="object-fit: cover;">
+                {{else}}
+                    👤
+                {{end}}
+            </div>
+            <div>
+                <div style="font-weight: 600; font-size: 14px;">{{.UserName}}</div>
+                <div style="color: #94a3b8; font-size: 12px;">{{.UserEmail}}</div>
+            </div>
+        </div>
+
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 8px; color: #94a3b8;">Requested Permissions:</div>
+        <div class="scopes">
+            {{range .Scopes}}
+                <div class="scope-item">
+                    <span>✓</span>
+                    <span>{{.}}</span>
+                </div>
+            {{end}}
+        </div>
+
+        <form method="POST" action="/oauth/consent">
+            <input type="hidden" name="user_id" value="{{.UserID}}">
+            <input type="hidden" name="client_id" value="{{.ClientID}}">
+            <input type="hidden" name="redirect_uri" value="{{.RedirectURI}}">
+            <input type="hidden" name="scope" value="{{.Scope}}">
+            <input type="hidden" name="state" value="{{.State}}">
+            <input type="hidden" name="code_challenge" value="{{.CodeChallenge}}">
+            <input type="hidden" name="code_challenge_method" value="{{.CodeChallengeMethod}}">
+            <input type="hidden" name="nonce" value="{{.Nonce}}">
+
+            <div class="actions">
+                <a href="{{.DenyURL}}" class="btn btn-deny">Cancel</a>
+                <button type="submit" name="decision" value="allow" class="btn btn-allow">Allow Access</button>
+            </div>
+        </form>
+    </div>
+</body>
+</html>
