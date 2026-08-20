@@ -52,7 +52,8 @@ services:
     ports:
       - "8081:8081"
     depends_on:
-      - provider
+      provider:
+        condition: service_started
       postgres:
         condition: service_healthy
 
