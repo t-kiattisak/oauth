@@ -66,6 +66,8 @@ services:
       OAUTH_CLIENT_ID: "nextjs-client"
       OAUTH_CLIENT_SECRET: "super-secret-client-key"
       NEXT_PUBLIC_RESOURCE_SERVER_URL: "http://localhost:8081"
+      PROVIDER_INTERNAL_URL: "http://provider:8080"
+      RESOURCE_SERVER_INTERNAL_URL: "http://resource-server:8081"
     ports:
       - "3000:3000"
     depends_on:

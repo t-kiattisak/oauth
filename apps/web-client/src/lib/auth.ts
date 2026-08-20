@@ -1,12 +1,15 @@
 import { NextAuthOptions } from "next-auth";
 
+const providerInternal = process.env.PROVIDER_INTERNAL_URL || "http://provider:8080";
+const resourceServerInternal = process.env.RESOURCE_SERVER_INTERNAL_URL || "http://resource-server:8081";
+
 export const authOptions: NextAuthOptions = {
   providers: [
     {
       id: "custom-oidc",
       name: "GoAuth Identity Provider",
       type: "oauth",
-      wellKnown: `${process.env.PROVIDER_INTERNAL_URL || "http://localhost:8080"}/.well-known/openid-configuration`,
+      issuer: "http://localhost:8080",
       authorization: {
         url: "http://localhost:8080/oauth/authorize",
         params: {
@@ -14,8 +17,9 @@ export const authOptions: NextAuthOptions = {
           response_type: "code",
         },
       },
-      token: `${process.env.PROVIDER_INTERNAL_URL || "http://localhost:8080"}/oauth/token`,
-      userinfo: `${process.env.RESOURCE_SERVER_INTERNAL_URL || "http://localhost:8081"}/api/v1/userinfo`,
+      token: `${providerInternal}/oauth/token`,
+      userinfo: `${resourceServerInternal}/api/v1/userinfo`,
+      jwks_endpoint: `${providerInternal}/.well-known/jwks.json`,
       checks: ["pkce", "state"],
       clientId: process.env.OAUTH_CLIENT_ID || "nextjs-client",
       clientSecret: process.env.OAUTH_CLIENT_SECRET || "super-secret-client-key",
