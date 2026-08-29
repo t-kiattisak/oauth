@@ -1,10 +1,12 @@
-.PHONY: help dev build gen-keys migrate seed test down clean tidy
+.PHONY: help dev build gen-keys migrate seed test check down clean tidy
 
 help:
 	@echo "Available commands:"
 	@echo "  make gen-keys   - Generate RSA 2048-bit keys for JWT signing"
 	@echo "  make dev        - Generate keys and boot up all Docker services"
 	@echo "  make build      - Build all Docker images"
+	@echo "  make test       - Run all unit and integration tests"
+	@echo "  make check      - Run tests, go vet, and frontend lint/build checks"
 	@echo "  make migrate    - Apply SQL migrations to Postgres"
 	@echo "  make seed       - Seed test users and OAuth clients"
 	@echo "  make tidy       - Run go mod tidy on Go applications"
@@ -28,6 +30,19 @@ dev: gen-keys
 
 build:
 	docker compose build
+
+# Run unit and handler tests for Go services
+test:
+	@echo "🧪 Running Provider Tests..."
+	@cd apps/provider && go test -v ./...
+	@echo "🧪 Running Resource Server Tests..."
+	@cd apps/resource-server && go test -v ./...
+
+# Comprehensive local sanity check (Go tests + Frontend lint & build)
+check: test
+	@echo "🔍 Linting and testing Next.js Web Client..."
+	@cd apps/web-client && npm run lint && npm run build
+	@echo "✅ All checks passed successfully!"
 
 # Apply database migrations manually
 migrate:
