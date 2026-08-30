@@ -124,3 +124,68 @@ Returns user identity details for an authorized Access Token.
   "picture": "https://avatars.githubusercontent.com/u/9919?v=4"
 }
 ```
+
+---
+
+## 6. Token Revocation (RFC 7009)
+
+### `POST /oauth/revoke`
+Revokes an active Refresh Token or Access Token.
+
+#### Request Headers
+- `Content-Type: application/x-www-form-urlencoded`
+- `Authorization: Basic <base64(client_id:client_secret)>` *(Optional if supplied in body)*
+
+#### Form Parameters
+| Parameter | Required | Description |
+| :--- | :--- | :--- |
+| `token` | **Yes** | The token string to revoke |
+| `token_type_hint` | Optional | Hint: `refresh_token` or `access_token` |
+| `client_id` | Optional | Client ID if not passed via HTTP Basic Auth |
+| `client_secret` | Optional | Client Secret if not passed via HTTP Basic Auth |
+
+#### Response `200 OK`
+```json
+{}
+```
+*(Note: per RFC 7009 Section 2.2, HTTP 200 is always returned even if the token was already revoked or does not exist).*
+
+---
+
+## 7. Token Introspection (RFC 7662)
+
+### `POST /oauth/introspect`
+Inspects an Access Token or Refresh Token and returns its active status and metadata claims.
+
+#### Request Headers
+- `Content-Type: application/x-www-form-urlencoded`
+- `Authorization: Basic <base64(client_id:client_secret)>` *(Optional if supplied in body)*
+
+#### Form Parameters
+| Parameter | Required | Description |
+| :--- | :--- | :--- |
+| `token` | **Yes** | The token string to introspect |
+| `token_type_hint` | Optional | Hint: `access_token` or `refresh_token` |
+| `client_id` | Optional | Client ID if not passed via HTTP Basic Auth |
+| `client_secret` | Optional | Client Secret if not passed via HTTP Basic Auth |
+
+#### Response `200 OK` (Active Token)
+```json
+{
+  "active": true,
+  "scope": "openid profile email",
+  "client_id": "nextjs-client",
+  "sub": "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
+  "exp": 1712345678,
+  "iat": 1712342078,
+  "iss": "http://localhost:8080",
+  "token_type": "Bearer"
+}
+```
+
+#### Response `200 OK` (Inactive / Expired / Revoked Token)
+```json
+{
+  "active": false
+}
+```
