@@ -17,6 +17,7 @@ import (
 	"github.com/kiattisak/oauth-provider/internal/crypto"
 	"github.com/kiattisak/oauth-provider/internal/database"
 	"github.com/kiattisak/oauth-provider/internal/handlers"
+	customMiddleware "github.com/kiattisak/oauth-provider/internal/middleware"
 	"github.com/kiattisak/oauth-provider/internal/repository"
 )
 
@@ -57,7 +58,10 @@ func main() {
 		}
 	}
 
-	// 5. Router & Middleware
+	// 5. Rate Limiter (20 requests/sec with burst of 30)
+	authLimiter := customMiddleware.NewIPRateLimiter(20.0, 30)
+
+	// 6. Router & Middleware
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
@@ -81,10 +85,12 @@ func main() {
 	// OAuth 2.0 & OIDC Endpoints
 	r.Get("/oauth/authorize", handlers.HandleAuthorize(clientRepo))
 	r.Get("/oauth/login", handlers.HandleLoginPage(clientRepo, tmpl))
-	r.Post("/oauth/login", handlers.HandleLoginSubmit(userRepo, clientRepo, tmpl))
+	r.With(authLimiter.RateLimit).Post("/oauth/login", handlers.HandleLoginSubmit(userRepo, clientRepo, tmpl))
 	r.Get("/oauth/consent", handlers.HandleConsentPage(userRepo, clientRepo, tmpl))
 	r.Post("/oauth/consent", handlers.HandleConsentSubmit(authCodeRepo))
-	r.Post("/oauth/token", handlers.HandleToken(clientRepo, userRepo, authCodeRepo, refreshTokenRepo, km, cfg.IssuerURL))
+	r.With(authLimiter.RateLimit).Post("/oauth/token", handlers.HandleToken(clientRepo, userRepo, authCodeRepo, refreshTokenRepo, km, cfg.IssuerURL))
+	r.With(authLimiter.RateLimit).Post("/oauth/revoke", handlers.HandleRevoke(clientRepo, refreshTokenRepo))
+	r.With(authLimiter.RateLimit).Post("/oauth/introspect", handlers.HandleIntrospect(clientRepo, refreshTokenRepo, km, cfg.IssuerURL))
 
 	// Health check
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
