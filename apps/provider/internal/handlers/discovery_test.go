@@ -46,6 +46,12 @@ func TestHandleDiscovery(t *testing.T) {
 	if config.JwksURI != issuer+"/.well-known/jwks.json" {
 		t.Errorf("expected JwksURI=%s, got %s", issuer+"/.well-known/jwks.json", config.JwksURI)
 	}
+	if config.RevocationEndpoint != issuer+"/oauth/revoke" {
+		t.Errorf("expected RevocationEndpoint=%s, got %s", issuer+"/oauth/revoke", config.RevocationEndpoint)
+	}
+	if config.IntrospectionEndpoint != issuer+"/oauth/introspect" {
+		t.Errorf("expected IntrospectionEndpoint=%s, got %s", issuer+"/oauth/introspect", config.IntrospectionEndpoint)
+	}
 }
 
 func TestHandleJWKS(t *testing.T) {
